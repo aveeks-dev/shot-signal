@@ -1,15 +1,11 @@
 {
   "name": "court-atlas",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Interactive basketball shot atlas with deterministic simulated data",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "build": "esbuild app.js --bundle --minify --legal-comments=linked --outfile=bundle.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "type": "commonjs",
   "dependencies": {
     "d3-contour": "4.0.3",
