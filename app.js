@@ -66,7 +66,7 @@ el('export').addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([['attempt,profile,zone,x,y,made,points', ...rows].join('\n') + '\n'], { type: 'text/csv' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'court-atlas-shots.csv';
+  link.download = 'shot-signal-shots.csv';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
