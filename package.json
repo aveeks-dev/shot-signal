@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "Interactive basketball shot atlas with deterministic simulated data",
   "scripts": {
-    "build": "esbuild app.js --bundle --minify --legal-comments=linked --outfile=bundle.js"
+    "build": "esbuild app.js --bundle --minify --legal-comments=linked --outfile=bundle.js",
+    "test": "node --test model.test.mjs"
   },
   "license": "UNLICENSED",
   "type": "commonjs",

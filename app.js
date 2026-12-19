@@ -1,27 +1,9 @@
 import { contourDensity } from 'd3-contour';
 import { geoPath } from 'd3-geo';
 
-const zones = ['Rim', 'Midrange', 'Corner three', 'Above-break three'];
-const profiles = ['Rim Runners', 'Arc Club'];
-let seed = 47;
-function random() {
-  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-  return seed / 4294967296;
-}
-function attempt(index) {
-  const profile = index % 2;
-  const thresholds = profile ? [.24, .42, .61] : [.48, .71, .83];
-  const roll = random();
-  const zone = thresholds.filter(threshold => roll >= threshold).length;
-  const angle = Math.PI * (zone === 3 ? .23 + .54 * random() : .13 + .74 * random());
-  const distance = [12 + random()*35, 70 + random()*143, 0, 245 + random()*48][zone];
-  const x = zone === 2 ? (random() < .5 ? 12 + random()*15 : 473 + random()*15) : 250 + Math.cos(angle)*distance;
-  const y = zone === 2 ? 269 + random()*74 : 309 - Math.sin(angle)*distance;
-  const made = random() < (profile ? [.59,.42,.41,.36] : [.68,.44,.35,.32])[zone];
-  return { index: index + 1, profile: profiles[profile], zone: zones[zone], x, y, made, points: made ? (zone < 2 ? 2 : 3) : 0 };
-}
+import { zones, profiles, generateAttempts, compareProfiles } from './model.mjs';
 
-const data = Array.from({ length: 180 }, (_, index) => attempt(index));
+const data = generateAttempts();
 const el = id => document.getElementById(id);
 const scrub = el('scrub');
 scrub.max = data.length;
@@ -53,6 +35,13 @@ function render() {
   scrub.setAttribute('aria-valuetext', el('progress').textContent);
   el('export').disabled = shots.length === 0;
 }
+const comparison = compareProfiles();
+const format = value => value.toFixed(3);
+const signed = value => `${value >= 0 ? '+' : '−'}${format(Math.abs(value))}`;
+el('comparison').innerHTML = comparison.zones.map(row =>
+  `<tr><th scope="row">${row.zone}</th><td>${Math.round(row.mix[0]*100)}%</td><td>${Math.round(row.mix[1]*100)}%</td><td>${signed(row.selection)}</td><td>${signed(row.finishing)}</td></tr>`
+).join('');
+el('model-summary').textContent = `Expected points per attempt: ${profiles[0]} ${format(comparison.expected[0])} · ${profiles[1]} ${format(comparison.expected[1])}. Arc Club’s gap is ${signed(comparison.gap)} (${signed(comparison.selection)} selection and ${signed(comparison.finishing)} finishing).`;
 let timer;
 function pause() {
   clearInterval(timer);
