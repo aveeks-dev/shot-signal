@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { compareProfiles, generateAttempts, profiles, zones } from './model.mjs';
+import { bootstrapGap, bootstrapDraws, compareProfiles, generateAttempts, profiles, zones } from './model.mjs';
 
 test('seed reproduces a full, on-court, correctly scored sample', () => {
   const attempts = generateAttempts();
@@ -26,4 +26,22 @@ test('the exact scoring gap equals the summed selection and finishing effects', 
   for (const row of model.zones) {
     close(row.selection + row.finishing, row.mix[1]*row.efficiency[1] - row.mix[0]*row.efficiency[0]);
   }
+});
+
+test('bootstrap interval is deterministic, counts all draws and encloses the seeded observed gap', () => {
+  const sample = generateAttempts();
+  const result = bootstrapGap(sample);
+  assert.deepEqual(result,bootstrapGap(sample));
+  assert.deepEqual(result.counts,[90,90]);
+  assert(result.low < result.observed && result.observed < result.high);
+  assert.equal(result.bins.reduce((a,b) => a+b,0),bootstrapDraws);
+  assert(result.extent >= Math.max(Math.abs(result.low), Math.abs(result.high)));
+});
+
+test('bootstrap respects both the small-sample guard and a constant scoring gap', () => {
+  assert.deepEqual(bootstrapGap(generateAttempts(8)),{counts:[4,4]});
+  const sample = profiles.flatMap((profile,index) =>
+    Array.from({length:5}, () => ({profile, points:index ? 3 : 2})));
+  const { low, high, observed } = bootstrapGap(sample);
+  assert.deepEqual([low,high,observed],[1,1,1]);
 });

@@ -10,5 +10,10 @@
 <p id="model-summary"></p><div class="table-scroll"><table><caption>Contributions to Arc Club’s expected scoring gap, in points per attempt</caption><thead><tr><th scope="col">Zone</th><th scope="col">Rim Runners mix</th><th scope="col">Arc Club mix</th><th scope="col">Selection</th><th scope="col">Finishing</th></tr></thead><tbody id="comparison"></tbody></table></div>
 <p class="note">This calculation uses the simulator’s configured probabilities. Selection uses the average of both profiles’ zone efficiencies. Finishing uses their average zone shares. The two contributions add up to the expected gap and stay fixed as you filter or replay the observed sample.</p>
 </details>
+<details class="model" id="uncertainty"><summary>How much could the observed gap vary?</summary>
+<p>Resample each profile’s shots separately to estimate how much the Arc Club minus Rim Runners scoring gap could vary. This uses the current replay position and zone for both profiles.</p><p id="uncertainty-counts"></p><p id="uncertainty-result"></p>
+<div id="uncertainty-chart" hidden aria-hidden="true"><div id="uncertainty-bars"></div><div class="uncertainty-axis"><span id="uncertainty-min"></span><span>0</span><span id="uncertainty-max"></span></div></div>
+<p class="note">The interval spans the middle 95% of <span id="uncertainty-draws"></span> seeded resamples. It describes variation under this resampling model. With few shots or repeated identical outcomes, it can understate uncertainty.</p>
+</details>
 <p class="note">Two fictional shot profiles share a seeded game simulation. Density shows attempt concentration. Points per attempt credits made threes with three points and made twos with two.</p>
 </main><script src="bundle.js"></script></html>

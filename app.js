@@ -1,7 +1,7 @@
 import { contourDensity } from 'd3-contour';
 import { geoPath } from 'd3-geo';
 
-import { zones, profiles, generateAttempts, compareProfiles } from './model.mjs';
+import { zones, profiles, generateAttempts, compareProfiles, bootstrapGap, bootstrapDraws, minShots } from './model.mjs';
 
 const data = generateAttempts();
 const el = id => document.getElementById(id);
@@ -10,9 +10,10 @@ scrub.max = data.length;
 scrub.value = data.length;
 const heat = contourDensity().x(shot => shot.x).y(shot => shot.y).size([500,360]).bandwidth(19).thresholds(9);
 const path = geoPath();
-const filtered = () => data.slice(0, Number(scrub.value)).filter(shot =>
-  (el('zone').selectedIndex === 0 || shot.zone === el('zone').value) &&
-  (el('team').selectedIndex === 0 || shot.profile === el('team').value));
+const replayedInZone = () => data.slice(0, Number(scrub.value)).filter(shot =>
+  el('zone').selectedIndex === 0 || shot.zone === el('zone').value);
+const filtered = () => replayedInZone().filter(shot =>
+  el('team').selectedIndex === 0 || shot.profile === el('team').value);
 function summarize(shots) {
   return { makes: shots.filter(shot => shot.made).length, perAttempt: shots.length ? (shots.reduce((sum, shot) => sum + shot.points, 0) / shots.length).toFixed(2) : '—' };
 }
@@ -34,6 +35,7 @@ function render() {
   el('progress').textContent = `${scrub.value} / ${data.length} attempts`;
   scrub.setAttribute('aria-valuetext', el('progress').textContent);
   el('export').disabled = shots.length === 0;
+  renderUncertainty();
 }
 const comparison = compareProfiles();
 const format = value => value.toFixed(3);
@@ -42,6 +44,33 @@ el('comparison').innerHTML = comparison.zones.map(row =>
   `<tr><th scope="row">${row.zone}</th><td>${Math.round(row.mix[0]*100)}%</td><td>${Math.round(row.mix[1]*100)}%</td><td>${signed(row.selection)}</td><td>${signed(row.finishing)}</td></tr>`
 ).join('');
 el('model-summary').textContent = `Expected points per attempt: ${profiles[0]} ${format(comparison.expected[0])} · ${profiles[1]} ${format(comparison.expected[1])}. Arc Club’s gap is ${signed(comparison.gap)} (${signed(comparison.selection)} selection and ${signed(comparison.finishing)} finishing).`;
+let uncertaintyKey;
+function renderUncertainty() {
+  if (!el('uncertainty').open) return;
+  const key = `${scrub.value}:${el('zone').selectedIndex}`;
+  if (key === uncertaintyKey) return;
+  uncertaintyKey = key;
+  const result = bootstrapGap(replayedInZone());
+  const { counts, bins, extent } = result;
+  el('uncertainty-counts').textContent = `${profiles[0]}: ${counts[0]} attempts · ${profiles[1]}: ${counts[1]} attempts`;
+  el('uncertainty-chart').hidden = !bins;
+  if (!bins) {
+    el('uncertainty-result').textContent = `At least ${minShots} attempts per profile are needed for this estimate.`;
+    return;
+  }
+  const { observed, low, high } = result;
+  el('uncertainty-result').textContent = `Observed gap: ${signed(observed)} points per attempt · 95% bootstrap interval: ${signed(low)} to ${signed(high)}.`;
+  const max = Math.max(...bins);
+  el('uncertainty-bars').replaceChildren(...bins.map(count => {
+    const bar = document.createElement('i');
+    bar.style.height = `${count / max * 100}%`;
+    return bar;
+  }));
+  el('uncertainty-min').textContent = signed(-extent);
+  el('uncertainty-max').textContent = signed(extent);
+}
+el('uncertainty').addEventListener('toggle',renderUncertainty);
+el('uncertainty-draws').textContent = bootstrapDraws.toLocaleString('en-US');
 let timer;
 function pause() {
   clearInterval(timer);

@@ -5,12 +5,15 @@ const shotMix = [[48, 23, 12, 17], [24, 18, 19, 39]];
 const accuracy = [[.68, .44, .35, .32], [.59, .42, .41, .36]];
 const shotValue = [2, 2, 3, 3];
 
-export function generateAttempts(count = 180, seed = 47) {
-  function random() {
+function seededRandom(seed) {
+  return () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
-  }
+  };
+}
 
+export function generateAttempts(count = 180, seed = 47) {
+  const random = seededRandom(seed);
   return Array.from({ length: count }, (_, index) => {
     const profile = index % 2;
     const roll = random() * 100;
@@ -46,4 +49,38 @@ export function compareProfiles() {
     selection: rows.reduce((sum, row) => sum + row.selection, 0),
     finishing: rows.reduce((sum, row) => sum + row.finishing, 0),
   };
+}
+
+const mean = values => values.reduce((sum, point) => sum + point, 0) / values.length;
+
+export const bootstrapDraws = 1200;
+export const minShots = 5;
+
+export function bootstrapGap(attempts) {
+  const points = profiles.map(profile => attempts.filter(shot => shot.profile === profile).map(shot => shot.points));
+  const counts = points.map(sample => sample.length);
+  if (counts.some(count => count < minShots)) return { counts };
+
+  const random = seededRandom(8327);
+  const resampleMean = sample => {
+    let sum = 0;
+    for (let draw = 0; draw < sample.length; draw++) sum += sample[Math.floor(random() * sample.length)];
+    return sum / sample.length;
+  };
+  const draws = Array.from({ length:bootstrapDraws }, () => {
+    const baseline = resampleMean(points[0]);
+    return resampleMean(points[1]) - baseline;
+  }).sort((a,b) => a-b);
+  const quantile = p => {
+    const index = (draws.length - 1) * p;
+    const before = Math.floor(index);
+    return draws[before] + (draws[Math.ceil(index)] - draws[before]) * (index - before);
+  };
+  const extent = Math.max(.05, Math.abs(draws[0]), Math.abs(draws.at(-1)));
+  const bins = Array(25).fill(0);
+  for (const draw of draws) {
+    const index = Math.floor((draw / extent + 1) * bins.length / 2);
+    bins[Math.min(bins.length - 1, Math.max(0,index))]++;
+  }
+  return { counts, observed:mean(points[1]) - mean(points[0]), low:quantile(.025), high:quantile(.975), extent, bins };
 }
