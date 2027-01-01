@@ -84,3 +84,43 @@ export function bootstrapGap(attempts) {
   }
   return { counts, observed:mean(points[1]) - mean(points[0]), low:quantile(.025), high:quantile(.975), extent, bins };
 }
+
+// For an independent rematch, collapse zone choice and accuracy into the
+// probability of scoring 0, 2 or 3 points on one attempt.
+function scoringLaw(profile) {
+  const law = [1,0,0,0];
+  for (let z=0; z<zones.length; z++) {
+    const make = shotMix[profile][z] / 100 * accuracy[profile][z];
+    law[shotValue[z]] += make;
+    law[0] -= make;
+  }
+  return law;
+}
+
+// Index zero of the returned array means Arc Club trails by 3 * attempts.
+// Each step adds one attempt per profile. No sampling or normal approximation.
+export function rematch(attempts) {
+  if (!Number.isInteger(attempts) || attempts < 1 || attempts > 180)
+    throw new RangeError('Choose 1–180 attempts per profile');
+  const pair = new Float64Array(7);
+  const rim = scoringLaw(0), arc = scoringLaw(1);
+  for (let a=0; a<=3; a++) {
+    for (let r=0; r<=3; r++) pair[3+a-r] += arc[a]*rim[r];
+  }
+  let mass = Float64Array.of(1);
+  for (let step=0; step<attempts; step++) {
+    const next = new Float64Array(mass.length+6);
+    for (let i=0; i<mass.length; i++) {
+      for (let j=0; j<pair.length; j++) next[i+j] += mass[i]*pair[j];
+    }
+    mass = next;
+  }
+  const zero = 3*attempts;
+  const sum = (a,b) => a+b;
+  return {
+    mass, zero,
+    rimWin: mass.subarray(0,zero).reduce(sum,0),
+    tie: mass[zero],
+    arcWin: mass.subarray(zero+1).reduce(sum,0)
+  };
+}

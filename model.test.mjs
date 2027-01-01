@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bootstrapGap, bootstrapDraws, compareProfiles, generateAttempts, profiles, zones } from './model.mjs';
+import { rematch, bootstrapGap, bootstrapDraws, compareProfiles, generateAttempts, profiles, zones } from './model.mjs';
 
 test('seed reproduces a full, on-court, correctly scored sample', () => {
   const attempts = generateAttempts();
@@ -44,4 +44,42 @@ test('bootstrap respects both the small-sample guard and a constant scoring gap'
     Array.from({length:5}, () => ({profile, points:index ? 3 : 2})));
   const { low, high, observed } = bootstrapGap(sample);
   assert.deepEqual([low,high,observed],[1,1,1]);
+});
+
+test('every margin agrees with enumeration of scoring sequences', () => {
+  // Compute the two profiles separately, without pairing attempts.
+  function scores(n,two,three) {
+    const totals = Array(3*n+1).fill(0);
+    function visit(left,points,weight) {
+      if (!left) { totals[points] += weight; return; }
+      visit(left-1,points,weight*(1-two-three));
+      visit(left-1,points+2,weight*two);
+      visit(left-1,points+3,weight*three);
+    }
+    visit(n,0,1);
+    return totals;
+  }
+  for (let n=1; n<=5; n++) {
+    const rim = scores(n,.48*.68+.23*.44,.12*.35+.17*.32);
+    const arc = scores(n,.24*.59+.18*.42,.19*.41+.39*.36);
+    const {mass,zero} = rematch(n);
+    const expected = Array(6*n+1).fill(0);
+    arc.forEach((a,i)=>rim.forEach((r,j)=>expected[3*n+i-j]+=a*r));
+    assert.equal(zero,3*n);
+    assert.equal(mass.length,expected.length);
+    mass.forEach((value,i)=>assert(Math.abs(value-expected[i])<1e-12));
+  }
+});
+
+test('rematch odds conserve probability and the configured scoring advantage', () => {
+  for (const n of [1,10,30,90,180]) {
+    const {mass,zero,rimWin,tie,arcWin} = rematch(n);
+    assert(Math.abs(rimWin+tie+arcWin-1)<1e-12);
+    assert(mass.every(p=>p>=0));
+    assert.equal(tie,mass[zero]);
+    const mean = mass.reduce((total,p,i)=>total+p*(i-zero),0);
+    assert(Math.abs(mean-compareProfiles().gap*n)<1e-10);
+  }
+  assert(rematch(90).rimWin > rematch(90).arcWin);
+  for (const n of [0,-1,1.1,181,NaN]) assert.throws(()=>rematch(n),RangeError);
 });
