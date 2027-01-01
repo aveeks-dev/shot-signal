@@ -1,7 +1,7 @@
 import { contourDensity } from 'd3-contour';
 import { geoPath } from 'd3-geo';
 
-import { zones, profiles, generateAttempts, compareProfiles, bootstrapGap, bootstrapDraws, minShots } from './model.mjs';
+import { rematch, zones, profiles, generateAttempts, compareProfiles, bootstrapGap, bootstrapDraws, minShots } from './model.mjs';
 
 const data = generateAttempts();
 const el = id => document.getElementById(id);
@@ -100,3 +100,56 @@ el('export').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 render();
+
+// The observed game and the independent rematch are separate experiments.
+const scores = profiles.map(profile => data.reduce((sum,shot) =>
+  sum+(shot.profile===profile ? shot.points : 0),0));
+el('final-score').textContent = scores[1]+'–'+scores[0];
+const margin = el('margin');
+for (let n=1; n<=20; n++) margin.add(new Option(n+(n===1?' point':' points'),String(n)));
+const sizes = [...document.querySelectorAll('[data-size]')];
+const params = new URLSearchParams(location.search);
+const initial = sizes.find(b=>b.dataset.size===params.get('shots'));
+margin.value = String(scores[1]-scores[0]);
+if ([...margin.options].some(o=>o.value===params.get('margin'))) margin.value = params.get('margin');
+const percent = value => value>0 && value<.0005 ? '<0.1%' : (100*value).toFixed(1)+'%';
+let odds, attempts;
+function highlightMargin() {
+  const cutoff = Number(margin.value);
+  const chance = odds.mass.subarray(odds.zero+cutoff).reduce((a,b)=>a+b,0);
+  el('tail').textContent = percent(chance);
+  for (const bar of el('margin-bars').children)
+    bar.classList.toggle('included', Number(bar.dataset.lead)>=cutoff);
+}
+function showOdds(n) {
+  attempts = n;
+  odds = rematch(n);
+  sizes.forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.size)===n)));
+  el('rim-win').textContent = percent(odds.rimWin);
+  el('tie').textContent = percent(odds.tie);
+  el('arc-win').textContent = percent(odds.arcWin);
+  const bins = new Float64Array(121);
+  odds.mass.forEach((prob,i)=>{ bins[Math.max(0,Math.min(120,i-odds.zero+60))] += prob; });
+  const peak = Math.max(...bins);
+  el('margin-bars').replaceChildren(...Array.from(bins,(prob,i)=>{
+    const bar = document.createElement('i');
+    bar.dataset.lead = i-60;
+    bar.style.height = (prob/peak*100)+'%';
+    bar.className = i<60 ? 'rim' : i===60 ? 'tie' : 'arc';
+    return bar;
+  }));
+  highlightMargin();
+}
+function rememberOdds() {
+  const url = new URL(location.href);
+  url.searchParams.set('shots',attempts);
+  url.searchParams.set('margin',margin.value);
+  url.hash = 'rematch';
+  history.replaceState(history.state,'',url);
+}
+sizes.forEach(button=>button.addEventListener('click',()=>{
+  showOdds(Number(button.dataset.size));
+  rememberOdds();
+}));
+margin.addEventListener('change',()=>{ highlightMargin(); rememberOdds(); });
+showOdds(initial ? Number(initial.dataset.size) : 90);

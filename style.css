@@ -6,3 +6,34 @@
 #uncertainty-bars i{display:block;background:var(--orange);border-radius:2px 2px 0 0}
 .uncertainty-axis{display:flex;justify-content:space-between;margin:5px 0 15px;color:var(--muted);font-variant-numeric:tabular-nums;font-size:.84rem}
 #uncertainty-result{color:var(--orange);font-weight:700}
+
+#rematch{scroll-margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:clamp(14px,3vw,32px);margin:18px 0}
+#rematch h2{font:700 clamp(1.5rem,3.6vw,2.6rem)/1.1 'Barlow Condensed',sans-serif}
+#rematch .intro{max-width:68ch}
+.game-size,.threshold{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.game-size{margin:20px 0}
+.game-size strong{margin-right:10px}
+.game-size button,#margin{min-width:46px;min-height:44px;font-weight:700}
+.game-size button[aria-pressed=true]{background:var(--orange);color:var(--ink);border-color:var(--orange)}
+.odds,.margin-axis{display:grid;grid-template-columns:1fr auto 1fr;text-align:center;gap:8px;font-size:.88rem}
+.odds strong{display:block;font-size:clamp(1.35rem,3.2vw,2rem);font-variant-numeric:tabular-nums}
+.odds div:first-child,.margin-axis span:first-child{text-align:left;color:#83d9dc}
+.odds div:last-child,.margin-axis span:last-child{text-align:right;color:var(--orange)}
+#rematch figure{margin:14px 0}
+#rematch figcaption{font-weight:700;font-size:.92rem}
+#rematch figcaption span{margin-left:8px;color:var(--muted);font-weight:400}
+#margin-bars{height:140px;display:grid;grid-template-columns:repeat(121,1fr);align-items:end;gap:1px;border-bottom:1px solid #777f94;margin:10px 0 5px}
+#margin-bars .rim{background:#83d9dc}
+#margin-bars .tie{background:white}
+#margin-bars .arc{background:#92684f}
+#margin-bars .included{background:var(--orange)}
+.threshold{border-top:1px solid var(--line);padding:16px 0 12px}
+#tail{color:var(--orange);font-weight:700;font-size:1.4rem}
+#rematch .note{margin:0}
+@media(max-width:550px){
+ .game-size strong,#rematch figcaption span{display:block;width:100%;margin:0}
+ .odds,.margin-axis{font-size:.76rem}
+ #margin-bars{gap:0}
+ .threshold label{width:100%}
+ .odds>div{display:flex;flex-direction:column;justify-content:space-between}
+}
