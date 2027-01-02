@@ -23,3 +23,9 @@ The observed-gap panel uses a deterministic two-sample bootstrap. It independent
 For each team, sum zone share times make probability separately for two- and three-point shots. The remaining probability belongs to misses. Pair one attempt from each team to get the distribution of the change in Arc Club’s lead, from −3 to +3. Starting at a tie, convolve that seven-value distribution once per pair of shots. This computes every possible margin up to floating-point precision in quadratic time and linear space. The chart combines margins of 60 or more in each tail. Thresholds use the full distribution.
 
 The two profiles have independent attempts and fixed shooting rates. There are no free throws, turnovers, clock effects or overtime. The replay and zone filters change the observed bootstrap sample only. The URL preserves the rematch shot count and margin. Tests compare every margin with exhaustive enumeration for one through five shots per team and verify probability mass and expected margin through 180 shots.
+
+## Which attempts change the observed leader?
+
+[Inspect the first 101 attempts](https://aveeks-dev.github.io/website/shot-signal/?example=corner#impact). Among the 18 corner threes, both profiles scored six points. Rim Runners did it in seven attempts and Arc Club in eleven. Removing either make by Rim Runners changes the gap from −0.312 to +0.045 points per attempt.
+
+The comparison subtracts one shot and its points from the shooter's totals. It checks every omission independently, using both profiles in the selected zone through the replay cursor. It requires at least two attempts per team. A tie is tracked separately from a reversal. These are changes to the observed rates only. The actual replay, exported shots and independent rematch probabilities stay intact.

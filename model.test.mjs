@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { rematch, bootstrapGap, bootstrapDraws, compareProfiles, generateAttempts, profiles, zones } from './model.mjs';
+import { shotImpact, rematch, bootstrapGap, bootstrapDraws, compareProfiles, generateAttempts, profiles, zones } from './model.mjs';
 
 test('seed reproduces a full, on-court, correctly scored sample', () => {
   const attempts = generateAttempts();
@@ -82,4 +82,37 @@ test('rematch odds conserve probability and the configured scoring advantage', (
   }
   assert(rematch(90).rimWin > rematch(90).arcWin);
   for (const n of [0,-1,1.1,181,NaN]) assert.throws(()=>rematch(n),RangeError);
+});
+
+test('all single omissions agree with direct recomputation for each zone',()=>{
+  const shots=generateAttempts();
+  for(const zone of [null,...zones]){
+    const sample=shots.filter(s=>!zone||s.zone===zone);
+    const {rows,observed}=shotImpact(sample);
+    assert.equal(rows.length,sample.length);
+    for(const {shot,after,reversal} of rows){
+      const rates=profiles.map(profile=>{
+        const kept=sample.filter(s=>s!==shot&&s.profile===profile);
+        return kept.reduce((sum,s)=>sum+s.points,0)/kept.length;
+      });
+      assert.ok(Math.abs(rates[1]-rates[0]-after)<1e-12);
+      assert.equal(reversal,(rates[1]-rates[0])*observed<0);
+    }
+  }
+});
+
+test('only two makes reverse the observed corner-three lead after 101 shots',()=>{
+  const sample=generateAttempts(101).filter(s=>s.zone==='Corner three');
+  const result=shotImpact(sample);
+  assert.deepEqual(result.counts,[7,11]);
+  assert.deepEqual(result.rows.filter(r=>r.reversal).map(r=>r.shot.index),[11,45]);
+  assert.equal(result.rows[1].after,1/22);
+});
+
+test('withhold undefined comparisons and distinguish a broken tie from a reversal',()=>{
+  const shots=generateAttempts(4).map(shot=>({...shot,points:shot.index<=2?2:0}));
+  assert.deepEqual(shotImpact(shots.slice(1)).rows,[]);
+  const {observed,rows}=shotImpact(shots);
+  assert.equal(observed,0);
+  assert.ok(rows.every(row=>!row.reversal&&row.after!==0));
 });

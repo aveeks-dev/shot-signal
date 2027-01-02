@@ -1,7 +1,7 @@
 import { contourDensity } from 'd3-contour';
 import { geoPath } from 'd3-geo';
 
-import { rematch, zones, profiles, generateAttempts, compareProfiles, bootstrapGap, bootstrapDraws, minShots } from './model.mjs';
+import { shotImpact, rematch, zones, profiles, generateAttempts, compareProfiles, bootstrapGap, bootstrapDraws, minShots } from './model.mjs';
 
 const data = generateAttempts();
 const el = id => document.getElementById(id);
@@ -36,6 +36,10 @@ function render() {
   scrub.setAttribute('aria-valuetext', el('progress').textContent);
   el('export').disabled = shots.length === 0;
   renderUncertainty();
+  if (impactKey !== scrub.value+':'+el('zone').value) {
+    impactKey = scrub.value+':'+el('zone').value;
+    renderImpact();
+  }
 }
 const comparison = compareProfiles();
 const format = value => value.toFixed(3);
@@ -71,6 +75,46 @@ function renderUncertainty() {
 }
 el('uncertainty').addEventListener('toggle',renderUncertainty);
 el('uncertainty-draws').textContent = bootstrapDraws.toLocaleString('en-US');
+let impact, impactKey;
+function displayShot() {
+  const row = impact.rows.find(r => r.shot.index === Number(el('omitted').value));
+  if (!row) return;
+  const {shot,after,reversal} = row;
+  const leader = value => value === 0 ? 'Tie' : profiles[Number(value > 0)];
+  el('impact-before').textContent = signed(impact.observed);
+  el('impact-after').textContent = signed(after);
+  el('impact-explain').textContent = `Without #${shot.index}, ${shot.profile} would have one fewer attempt and ${shot.points ? shot.points+' fewer points' : 'the same points'}. ` +
+    (reversal ? `The lead switches from ${leader(impact.observed)} to ${leader(after)}.` :
+      after === 0 ? 'Both scoring rates are equal.' : `${leader(after)} ${impact.observed ? 'still leads' : 'breaks the tie'}.`);
+}
+function renderImpact() {
+  impact = shotImpact(replayedInZone());
+  const {rows,observed} = impact;
+  el('impact-details').hidden = !rows.length;
+  if (!rows.length) {
+    el('impact-result').textContent = 'Play at least two shots per team in this zone to compare rates.';
+    return;
+  }
+  const flips = rows.filter(r => r.reversal).length;
+  const ties = rows.filter(r => r.after === 0).length;
+  el('impact-result').textContent = observed === 0
+    ? `The teams are tied. Removing one shot breaks the tie in ${rows.length-ties} of ${rows.length} cases.`
+    : `${flips} of ${rows.length} attempts would reverse the lead if removed. ${ties} would leave a tie.`;
+  const ranked = [...rows].sort((a,b) => Math.abs(b.after-observed)-Math.abs(a.after-observed));
+  el('omitted').replaceChildren(...ranked.map(({shot,reversal}) => new Option(
+    `#${shot.index} · ${shot.profile} · ${shot.points ? '+'+shot.points : 'Miss'}${reversal ? ' · Flip' : ''}`,shot.index)));
+  displayShot();
+}
+el('omitted').onchange = displayShot;
+function cornerExample() {
+  pause();
+  scrub.value = 101;
+  el('zone').value = 'Corner three';
+  el('team').selectedIndex = 0;
+  render();
+}
+el('corner-example').onclick = () => { cornerExample(); el('omitted').focus(); };
+
 let timer;
 function pause() {
   clearInterval(timer);
@@ -153,3 +197,5 @@ sizes.forEach(button=>button.addEventListener('click',()=>{
 }));
 margin.addEventListener('change',()=>{ highlightMargin(); rememberOdds(); });
 showOdds(initial ? Number(initial.dataset.size) : 90);
+
+if (new URLSearchParams(location.search).get('example') === 'corner') cornerExample();
