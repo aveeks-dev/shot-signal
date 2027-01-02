@@ -37,3 +37,18 @@
  .threshold label{width:100%}
  .odds>div{display:flex;flex-direction:column;justify-content:space-between}
 }
+
+#impact{border:1px solid var(--line);border-radius:8px;padding:clamp(14px,3vw,24px);background:var(--panel);scroll-margin-top:18px}
+.impact-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.impact-head h2,#impact-explain{margin:0}
+#corner-example{color:var(--orange);font-size:.88rem;min-height:44px}
+#impact-result{font-weight:700}
+.impact-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;align-items:center}
+.impact-grid label,#omitted{min-width:0;width:100%}
+#omitted{min-height:44px}
+.gap-cell{padding:10px 12px;color:var(--muted);background:#252935;border-radius:6px;font-size:.85rem}
+.gap-cell strong{display:block;color:var(--orange);font-size:1.5rem;font-variant-numeric:tabular-nums}
+#impact-explain{margin-top:14px}
+@media(max-width:720px){.impact-grid{grid-template-columns:1fr 1fr}.impact-grid label{grid-column:1/-1}}
+#impact .note{margin:12px 0}
+.gap-cell{align-self:stretch;display:flex;flex-direction:column;justify-content:space-between}

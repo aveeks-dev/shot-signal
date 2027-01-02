@@ -124,3 +124,26 @@ export function rematch(attempts) {
     arcWin: mass.subarray(zero+1).reduce(sum,0)
   };
 }
+
+// Compare scoring rates by cross multiplication. This keeps ties exact
+// even when the profiles have different numbers of attempts.
+export function shotImpact(attempts) {
+  const counts = [0,0], sums = [0,0];
+  for (const shot of attempts) {
+    const i = profiles.indexOf(shot.profile);
+    counts[i]++;
+    sums[i] += shot.points;
+  }
+  if (counts.some(n => n < 2)) return { counts, rows: [] };
+  const gap = (rim,arc,r,a) => (arc*r - rim*a)/(r*a);
+  const observed = gap(...sums,...counts);
+  const rows = attempts.map(shot => {
+    const side = profiles.indexOf(shot.profile);
+    const points = sums.slice(), sizes = counts.slice();
+    points[side] -= shot.points;
+    sizes[side]--;
+    const after = gap(...points,...sizes);
+    return { shot, after, reversal: after * observed < 0 };
+  });
+  return { counts, observed, rows };
+}
